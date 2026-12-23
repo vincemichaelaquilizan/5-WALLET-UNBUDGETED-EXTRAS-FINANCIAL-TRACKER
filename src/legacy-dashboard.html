@@ -1,0 +1,174 @@
+<div class="topbar">
+  <div>
+    <h1>5-WALLET + UNBUDGETED EXTRAS FINANCIAL TRACKER</h1>
+    <div class="subtitle">FEB 2027 – MAY 2027 (4 MONTHS) | Auto-Calculating Interactive Workbook</div>
+  </div>
+  <div class="actions">
+    <span class="save-status" id="saveStatus">Ready</span>
+    <button class="btn btn-save" onclick="saveProgress()">💾 Save Progress</button>
+    <button class="btn btn-export" onclick="exportBackup()">⬇️ Download Backup (.json)</button>
+    <button class="btn btn-import" onclick="document.getElementById('importFile').click()">⬆️ Load Backup</button>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackup(event)">
+    <button class="btn btn-export" style="background:#0d9488;" onclick="exportCSV()">📊 Export CSV</button>
+    <button class="btn btn-reset" onclick="resetAllData()">🗑️ Reset</button>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('overview', this)">📋 Master Overview (4 Months)</button>
+  <button class="tab-btn" onclick="switchTab('2027-02', this)">📅 February 2027</button>
+  <button class="tab-btn" onclick="switchTab('2027-03', this)">📅 March 2027</button>
+  <button class="tab-btn" onclick="switchTab('2027-04', this)">📅 April 2027</button>
+  <button class="tab-btn" onclick="switchTab('2027-05', this)">📅 May 2027</button>
+</div>
+
+<div class="container">
+  <!-- OVERVIEW TAB -->
+  <div id="tab-overview" class="tab-pane active">
+    <div class="grid-3">
+      <!-- Editable Wallet Caps -->
+      <div class="card">
+        <div class="card-title">1. Wallet Budgets (Editable Caps)</div>
+        <table>
+          <thead>
+            <tr><th>Wallet / Bucket</th><th class="num">Budget Input</th><th>Rule / Scope</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Wallet 1:</strong> Personal Allowance</td>
+              <td class="num"><input type="number" class="budget-input" id="cap_personal" value="50000" onchange="onBudgetChange()"></td>
+              <td>Per Month (x4 mos)</td>
+            </tr>
+            <tr>
+              <td><strong>Wallet 2:</strong> Mortgages & Obligations</td>
+              <td class="num"><input type="number" class="budget-input" id="cap_mortgages" value="79500" onchange="onBudgetChange()"></td>
+              <td>Per Month (x4 mos)</td>
+            </tr>
+            <tr>
+              <td><strong>Wallet 3:</strong> Baby Project Fund</td>
+              <td class="num"><input type="number" class="budget-input" id="cap_baby" value="150000" onchange="onBudgetChange()"></td>
+              <td>Entire Vacation Pool</td>
+            </tr>
+            <tr>
+              <td><strong>Wallet 4:</strong> MLC Wallet (Training)</td>
+              <td class="num"><input type="number" class="budget-input" id="cap_mlc" value="60000" onchange="onBudgetChange()"></td>
+              <td>Entire Vacation Pool</td>
+            </tr>
+            <tr>
+              <td><strong>Wallet 5:</strong> Baguio Travel Wallet</td>
+              <td class="num"><input type="number" class="budget-input" id="cap_baguio" value="25000" onchange="onBudgetChange()"></td>
+              <td>Entire Vacation Pool</td>
+            </tr>
+            <tr>
+              <td><strong>Bucket 6:</strong> Others (Unbudgeted)</td>
+              <td class="num"><span class="badge badge-extra">NO CAP</span></td>
+              <td>Unplanned / Extras</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Combined Master Overview -->
+      <div class="card">
+        <div class="card-title">2. Combined Master Overview (4 Mos)</div>
+        <table>
+          <tbody id="masterCheckBody"></tbody>
+        </table>
+      </div>
+
+      <!-- 4-Month Wallet Bucket Summary -->
+      <div class="card">
+        <div class="card-title">3. Wallet / Bucket Summary (4-Mo Total)</div>
+        <table>
+          <thead>
+            <tr><th>Wallet / Bucket</th><th class="num">4-Mo Budget</th><th class="num">Total Spent</th><th class="num">Remaining</th></tr>
+          </thead>
+          <tbody id="wallet4MoSummaryBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Monthly Master Tabulation -->
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-title">Monthly Master Tabulation (Feb 2027 – May 2027 | 4 Months)</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Month</th>
+              <th class="num">Personal Budget</th>
+              <th class="num">Personal Gastos</th>
+              <th class="num">Mortgages Budget</th>
+              <th class="num">Mortgages Gastos</th>
+              <th class="num">Baby Gastos</th>
+              <th class="num">Baby Running Bal.</th>
+              <th class="num">MLC Gastos</th>
+              <th class="num">MLC Running Bal.</th>
+              <th class="num">Baguio Gastos</th>
+              <th class="num">Baguio Running Bal.</th>
+              <th class="num">Others (Unbudgeted)</th>
+              <th class="num">Budgeted Gastos</th>
+              <th class="num">Grand Total Gastos</th>
+            </tr>
+          </thead>
+          <tbody id="monthlyMasterBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <!-- Weekly Expense Tabulation -->
+      <div class="card">
+        <div class="card-title">Weekly Expense Tabulation (Feb – May 2027 Combined)</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Week</th>
+                <th>Day Range</th>
+                <th class="num">Personal</th>
+                <th class="num">Mortgages</th>
+                <th class="num">Baby</th>
+                <th class="num">MLC</th>
+                <th class="num">Baguio</th>
+                <th class="num">Others</th>
+                <th class="num">Combined</th>
+                <th class="num">% Share</th>
+              </tr>
+            </thead>
+            <tbody id="weeklyMasterBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Overall Category Breakdown -->
+      <div class="card">
+        <div class="card-title">Overall Category Breakdown (Kung Saan Napunta Ang Gastos)</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Category / Pinagkagastusan</th>
+                <th class="num">Personal</th>
+                <th class="num">Mortgages</th>
+                <th class="num">Baby</th>
+                <th class="num">MLC</th>
+                <th class="num">Baguio</th>
+                <th class="num">Others</th>
+                <th class="num">Combined</th>
+                <th class="num">% Gastos</th>
+                <th class="num">% Budget</th>
+              </tr>
+            </thead>
+            <tbody id="categoryMasterBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MONTH TABS CONTAINER -->
+  <div id="monthTabsContainer"></div>
+</div>
+
+<div class="toast" id="toast">Progress Saved!</div>
