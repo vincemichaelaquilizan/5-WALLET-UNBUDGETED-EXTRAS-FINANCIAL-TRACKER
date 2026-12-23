@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>5-Wallet + Unbudgeted Extras Financial Tracker (Feb 2027 - May 2027)</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --surface: #ffffff;
+    --primary: #0f172a;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --success: #16a34a;
+    --warning: #d97706;
+    --danger: #dc2626;
+    --border: #cbd5e1;
+    --text: #1e293b;
+    --muted: #64748b;
+    --header-bg: #1e293b;
+    --sub-bg: #f8fafc;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding-bottom: 60px; font-size: 13px; }
+  
+  /* Top Sticky Toolbar */
+  .topbar {
+    position: sticky; top: 0; z-index: 100;
+    background: var(--primary); color: #fff;
+    padding: 12px 20px; display: flex; flex-wrap: wrap;
+    justify-content: space-between; align-items: center; gap: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+  }
+  .topbar h1 { font-size: 16px; font-weight: 700; letter-spacing: 0.3px; }
+  .topbar .subtitle { font-size: 11px; color: #94a3b8; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .btn {
+    border: none; border-radius: 6px; padding: 8px 14px;
+    font-size: 12px; font-weight: 600; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-save { background: var(--success); color: #fff; }
+  .btn-save:hover { background: #15803d; }
+  .btn-export { background: var(--accent); color: #fff; }
+  .btn-export:hover { background: var(--accent-hover); }
+  .btn-import { background: #475569; color: #fff; }
+  .btn-import:hover { background: #334155; }
+  .btn-reset { background: #991b1b; color: #fff; }
+  .btn-reset:hover { background: #7f1d1d; }
+  .save-status { font-size: 11px; color: #86efac; font-weight: 500; margin-right: 6px; }
+
+  /* Tabs */
+  .tabs {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 0 20px; display: flex; gap: 4px; overflow-x: auto;
+  }
+  .tab-btn {
+    padding: 12px 18px; border: none; background: transparent;
+    font-size: 13px; font-weight: 600; color: var(--muted);
+    cursor: pointer; border-bottom: 3px solid transparent;
+    white-space: nowrap;
+  }
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); background: #eff6ff; }
+  .tab-btn:hover:not(.active) { color: var(--text); background: #f8fafc; }
+
+  /* Container */
+  .container { max-width: 1440px; margin: 18px auto; padding: 0 16px; }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+
+  /* Cards & Grids */
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-bottom: 20px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 16px; margin-bottom: 20px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  }
+  .card-title {
+    font-size: 13px; font-weight: 700; text-transform: uppercase;
+    color: var(--primary); border-bottom: 2px solid #e2e8f0;
+    padding-bottom: 8px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;
+  }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { border: 1px solid var(--border); padding: 6px 8px; text-align: left; }
+  th { background: #e2e8f0; font-weight: 700; color: #0f172a; white-space: nowrap; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td.center, th.center { text-align: center; }
+  tr.total-row td { background: #f1f5f9; font-weight: 700; border-top: 2px solid #94a3b8; }
+  tr.grand-row td { background: #dbeafe; font-weight: 800; color: #1e3a8a; border-top: 2px solid #2563eb; }
+
+  /* Editable Budget Inputs */
+  .budget-input {
+    width: 110px; padding: 4px 6px; border: 1px solid #93c5fd;
+    border-radius: 4px; text-align: right; font-weight: 700;
+    background: #eff6ff; color: #1e3a8a; font-size: 12px;
+  }
+  .budget-input:focus { outline: 2px solid var(--accent); background: #fff; }
+
+  /* Daily Log Layout */
+  .month-layout { display: grid; grid-template-columns: 1fr 430px; gap: 16px; align-items: start; }
+  @media (max-width: 1150px) { .month-layout { grid-template-columns: 1fr; } }
+  .sticky-sidebar { position: sticky; top: 68px; display: flex; flex-direction: column; gap: 14px; }
+
+  /* Log Inputs */
+  .log-table input[type="text"], .log-table input[type="number"], .log-table select {
+    width: 100%; padding: 4px 6px; border: 1px solid #cbd5e1;
+    border-radius: 4px; font-size: 12px; background: #fff;
+  }
+  .log-table input[type="number"] { text-align: right; }
+  .log-table input:focus, .log-table select:focus { outline: 2px solid var(--accent); border-color: var(--accent); }
+  .day-start td { border-top: 2px solid #64748b; }
+  .day-cell { background: #f8fafc; font-weight: 600; vertical-align: top; }
+  .daily-total-cell { background: #f0fdf4; font-weight: 700; color: #166534; vertical-align: top; text-align: right; }
+  .row-filled { background: #fefce8; }
+
+  /* Filter bar in log */
+  .filter-bar {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    margin-bottom: 10px; padding: 8px 12px; background: #f8fafc;
+    border: 1px solid var(--border); border-radius: 6px;
+  }
+  .filter-bar select, .filter-bar input {
+    padding: 5px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px;
+  }
+  .badge {
+    display: inline-block; padding: 2px 7px; border-radius: 999px;
+    font-size: 11px; font-weight: 700;
+  }
+  .badge-ok { background: #dcfce7; color: #166534; }
+  .badge-warn { background: #fef3c7; color: #92400e; }
+  .badge-over { background: #fee2e2; color: #991b1b; }
+  .badge-extra { background: #f3e8ff; color: #6b21a8; }
+
+  .toast {
+    position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: #fff;
+    padding: 12px 18px; border-radius: 8px; font-size: 13px; font-weight: 600;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.25); opacity: 0; pointer-events: none;
+    transition: opacity 0.25s; z-index: 999;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <h1>5-WALLET + UNBUDGETED EXTRAS FINANCIAL TRACKER</h1>
+    <div class="subtitle">FEB 2027 – MAY 2027 (4 MONTHS) | Auto-Calculating Interactive Workbook</div>
+  </div>
+  <div class="actions">
+    <span class="save-status" id="saveStatus">Ready</span>
+    <button class="btn btn-save" onclick="saveProgress()">💾 Save Progress</button>
+    <button class="btn btn-export" onclick="exportBackup()">⬇️ Download Backup (.json)</button>
+    <button class="btn btn-import" onclick="document.getElementById('importFile').click()">⬆️ Load Backup</button>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackup(event)">
+    <button class="btn btn-export" style="background:#0d9488;" onclick="exportCSV()">📊 Export CSV</button>
+    <button class="btn btn-reset" onclick="resetAllData()">🗑️ Reset</button>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('overview', this)">📋 Master Overview (4 Months)</button>
+  <button class="tab-btn" onclick="switchTab('2027-02', this)">📅 February 2027</button>
+  <button class="tab-btn" onclick="switchTab('2027-03', this)">📅 March 2027</button>
+  <button class="tab-btn" onclick="switchTab('2027-04', this)">📅 April 2027</button>
+  <button class="tab-btn" onclick="switchTab('2027-05', this)">📅 May 2027</button>
+</div>
+
+<div class="container">
+  <!-- OVERVIEW TAB -->
+  <div id="tab-overview" class="tab-pane active">
+    <div class="grid-3">
+      <!-- Editable Wallet Caps -->
+      <div class="card">
+        <div class="card-title">1. Wallet Budgets (Editable Caps)</div>
+        <table>
+          <thead>
+            <tr><th>Wallet / Bucket</th><th class="num">Budget Input</th><th>Rule / Scope</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Wallet 1:</strong> Personal Allowance</td>
+              <td class="num"><input type="number" class="budget-input" id="cap_personal" value="50000" onchange="onBudgetChange()"></td>
+              <td>Per Month (x4 mos)</td>
+            </tr>
+            <tr>
+              <td><strong>Wallet 2:</strong> Mortgages & Obligations</td>
+              <td class="num"><input type="number" class="budget-input" id="cap_mortgages" value="79500" onchange="onBudgetChange()"></td>
+              <td>Per Month (x4 mos)</td>
+            </tr>
+            <tr>
+              <td><strong>Wallet 3:</strong> Baby Project Fund</td>
+              <td class="num"><input type="number" class="budget-input" id="cap_baby" value="150000" onchange="onBudgetChange()"></td>
+              <td>Entire Vacation Pool</td>
+            </tr>
+            <tr>
+              <td><strong>Wallet 4:</strong> MLC Wallet (Training)</td>
+              <td class="num"><input type="number" class="budget-input" id="cap_mlc" value="60000" onchange="onBudgetChange()"></td>
+              <td>Entire Vacation Pool</td>
+            </tr>
+            <tr>
+              <td><strong>Wallet 5:</strong> Baguio Travel Wallet</td>
+              <td class="num"><input type="number" class="budget-input" id="cap_baguio" value="25000" onchange="onBudgetChange()"></td>
+              <td>Entire Vacation Pool</td>
+            </tr>
+            <tr>
+              <td><strong>Bucket 6:</strong> Others (Unbudgeted)</td>
+              <td class="num"><span class="badge badge-extra">NO CAP</span></td>
+              <td>Unplanned / Extras</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Combined Master Overview -->
+      <div class="card">
+        <div class="card-title">2. Combined Master Overview (4 Mos)</div>
+        <table>
+          <tbody id="masterCheckBody"></tbody>
+        </table>
+      </div>
+
+      <!-- 4-Month Wallet Bucket Summary -->
+      <div class="card">
+        <div class="card-title">3. Wallet / Bucket Summary (4-Mo Total)</div>
+        <table>
+          <thead>
+            <tr><th>Wallet / Bucket</th><th class="num">4-Mo Budget</th><th class="num">Total Spent</th><th class="num">Remaining</th></tr>
+          </thead>
+          <tbody id="wallet4MoSummaryBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Monthly Master Tabulation -->
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-title">Monthly Master Tabulation (Feb 2027 – May 2027 | 4 Months)</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Month</th>
+              <th class="num">Personal Budget</th>
+              <th class="num">Personal Gastos</th>
+              <th class="num">Mortgages Budget</th>
+              <th class="num">Mortgages Gastos</th>
+              <th class="num">Baby Gastos</th>
+              <th class="num">Baby Running Bal.</th>
+              <th class="num">MLC Gastos</th>
+              <th class="num">MLC Running Bal.</th>
+              <th class="num">Baguio Gastos</th>
+              <th class="num">Baguio Running Bal.</th>
+              <th class="num">Others (Unbudgeted)</th>
+              <th class="num">Budgeted Gastos</th>
+              <th class="num">Grand Total Gastos</th>
+            </tr>
+          </thead>
+          <tbody id="monthlyMasterBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <!-- Weekly Expense Tabulation -->
+      <div class="card">
+        <div class="card-title">Weekly Expense Tabulation (Feb – May 2027 Combined)</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Week</th>
+                <th>Day Range</th>
+                <th class="num">Personal</th>
+                <th class="num">Mortgages</th>
+                <th class="num">Baby</th>
+                <th class="num">MLC</th>
+                <th class="num">Baguio</th>
+                <th class="num">Others</th>
+                <th class="num">Combined</th>
+                <th class="num">% Share</th>
+              </tr>
+            </thead>
+            <tbody id="weeklyMasterBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Overall Category Breakdown -->
+      <div class="card">
+        <div class="card-title">Overall Category Breakdown (Kung Saan Napunta Ang Gastos)</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Category / Pinagkagastusan</th>
+                <th class="num">Personal</th>
+                <th class="num">Mortgages</th>
+                <th class="num">Baby</th>
+                <th class="num">MLC</th>
+                <th class="num">Baguio</th>
+                <th class="num">Others</th>
+                <th class="num">Combined</th>
+                <th class="num">% Gastos</th>
+                <th class="num">% Budget</th>
+              </tr>
+            </thead>
+            <tbody id="categoryMasterBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MONTH TABS CONTAINER -->
+  <div id="monthTabsContainer"></div>
+</div>
+
+<div class="toast" id="toast">Progress Saved!</div>
+
+<script>
+const STORAGE_KEY = 'wallet_tracker_feb_may_2027_v1';
+
+const WALLETS = [
+  'Personal Allowance',
+  'Mortgages & Fixed Obligations',
+  'Baby Project Fund',
+  'MLC Wallet',
+  'Baguio Wallet',
+  'Others (Unbudgeted / Extra)'
+];
+
+const CATEGORIES = [
+  'Food & Dining',
+  'Groceries & Palengke',
+  'Transportation & Gas',
+  'Mortgages (House & Car)',
+  'House Bills & Utilities',
+  'Financial Help to Parents',
+  'All Insurance',
+  'Load / Internet / Subscriptions',
+  'Shopping & Personal',
+  'Health & Medicine',
+  'Entertainment & Leisure',
+  'Baby Project (Gear, Checkups & Supplies)',
+  'MLC Training & Documents',
+  'Baguio Travel (Hotel, Food & Pasabuy)',
+  'Appliances & Home Upgrades',
+  'Tattoo & Body Art',
+  'Others / Unplanned Splurge'
+];
+
+const MODES = [
+  'Cash',
+  'GCash',
+  'Maya',
+  'Online Banking',
+  'Auto-Debit',
+  'Debit Card',
+  'Credit Card',
+  'MarCoPay / Remittance'
+];
+
+const MONTHS_META = [
+  { key: '2027-02', name: 'February 2027', year: 2027, month: 2, days: 28 },
+  { key: '2027-03', name: 'March 2027', year: 2027, month: 3, days: 31 },
+  { key: '2027-04', name: 'April 2027', year: 2027, month: 4, days: 30 },
+  { key: '2027-05', name: 'May 2027', year: 2027, month: 5, days: 31 }
+];
+
+const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const MONTH_NAMES = ['', 'January', 'February', 'March', 'April', 'May'];
+
+function getWeekNum(day) {
+  if (day <= 7) return 1;
+  if (day <= 14) return 2;
+  if (day <= 21) return 3;
+  if (day <= 28) return 4;
+  return 5;
+}
+
+// Default State
+let appState = {
+  budgets: {
+    personal: 50000,
+    mortgages: 79500,
+    baby: 150000,
+    mlc: 60000,
+    baguio: 25000
+  },
+  logs: {} // key: "YYYY-MM-DD_itemIdx" -> { desc, wallet, amount, category, mode }
+};
+
+function fmt(num) {
+  return Number(num || 0).toLocaleString('en-PH', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function loadFromStorage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed.budgets) appState.budgets = { ...appState.budgets, ...parsed.budgets };
+      if (parsed.logs) appState.logs = parsed.logs;
+      document.getElementById('saveStatus').textContent = 'Loaded saved data';
+    }
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+function saveProgress() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+    const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    document.getElementById('saveStatus').textContent = `Saved at ${now}`;
+    showToast('✅ Progress saved to browser storage!');
+  } catch (e) {
+    alert('Failed to save progress in browser storage. Please use Download Backup (.json).');
+  }
+}
+
+function exportBackup() {
+  const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `5-Wallet-Tracker-Backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('⬇️ Backup file downloaded!');
+}
+
+function importBackup(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      if (parsed.budgets && parsed.logs) {
+        appState = parsed;
+        syncBudgetInputs();
+        populateAllLogInputs();
+        recalculateAll();
+        saveProgress();
+        showToast('⬆️ Backup restored successfully!');
+      } else {
+        alert('Invalid backup file format.');
+      }
+    } catch (err) {
+      alert('Error reading JSON backup file.');
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+function exportCSV() {
+  let rows = [['Date', 'Date & Day', 'Week', 'Item #', 'Saan Ginastos', 'Wallet Source', 'Amount', 'Category', 'Notes / Mode']];
+  MONTHS_META.forEach(m => {
+    for (let d = 1; d <= m.days; d++) {
+      const dateStr = `${m.key}-${String(d).padStart(2, '0')}`;
+      const dt = new Date(m.year, m.month - 1, d);
+      const dayLabel = `${MONTH_NAMES[m.month]} ${d} - ${DAY_NAMES[dt.getDay()]}`;
+      const wk = `Week ${getWeekNum(d)}`;
+      for (let i = 1; i <= 10; i++) {
+        const entry = appState.logs[`${dateStr}_${i}`] || {};
+        if (entry.desc || entry.amount || entry.wallet || entry.category) {
+          rows.push([
+            dateStr,
+            `"${dayLabel}"`,
+            wk,
+            `Item ${i}`,
+            `"${(entry.desc || '').replace(/"/g, '""')}"`,
+            `"${entry.wallet || ''}"`,
+            entry.amount || 0,
+            `"${entry.category || ''}"`,
+            `"${entry.mode || ''}"`
+          ]);
+        }
+      }
+    }
+  });
+  const csvContent = rows.map(r => r.join(',')).join('\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `Gastos-Log-Feb-May-2027.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('📊 CSV exported!');
+}
+
+function resetAllData() {
+  if (!confirm('Are you sure you want to clear all entered expenses and reset budgets to default?')) return;
+  appState = {
+    budgets: { personal: 50000, mortgages: 79500, baby: 150000, mlc: 60000, baguio: 25000 },
+    logs: {}
+  };
+  localStorage.removeItem(STORAGE_KEY);
+  syncBudgetInputs();
+  populateAllLogInputs();
+  recalculateAll();
+  document.getElementById('saveStatus').textContent = 'Reset complete';
+  showToast('🗑️ Tracker reset to default');
+}
+
+function switchTab(tabId, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  document.getElementById(`tab-${tabId}`).classList.add('active');
+}
+
+function syncBudgetInputs() {
+  document.getElementById('cap_personal').value = appState.budgets.personal;
+  document.getElementById('cap_mortgages').value = appState.budgets.mortgages;
+  document.getElementById('cap_baby').value = appState.budgets.baby;
+  document.getElementById('cap_mlc').value = appState.budgets.mlc;
+  document.getElementById('cap_baguio').value = appState.budgets.baguio;
+}
+
+function onBudgetChange() {
+  appState.budgets.personal = parseFloat(document.getElementById('cap_personal').value) || 0;
+  appState.budgets.mortgages = parseFloat(document.getElementById('cap_mortgages').value) || 0;
+  appState.budgets.baby = parseFloat(document.getElementById('cap_baby').value) || 0;
+  appState.budgets.mlc = parseFloat(document.getElementById('cap_mlc').value) || 0;
+  appState.budgets.baguio = parseFloat(document.getElementById('cap_baguio').value) || 0;
+  recalculateAll();
+}
+
+function buildMonthTabs() {
+  const container = document.getElementById('monthTabsContainer');
+  let html = '';
+
+  const walletOpts = `<option value="">-- Select Wallet --</option>` + WALLETS.map(w => `<option value="${w}">${w}</option>`).join('');
+  const catOpts = `<option value="">-- Category --</option>` + CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('');
+  const modeOpts = `<option value="">-- Mode --</option>` + MODES.map(m => `<option value="${m}">${m}</option>`).join('');
+
+  MONTHS_META.forEach(m => {
+    html += `
+    <div id="tab-${m.key}" class="tab-pane">
+      <div class="month-layout">
+        <!-- Left: Daily Gastos Log -->
+        <div class="card">
+          <div class="card-title">
+            <span>DAILY GASTOS LOG – ${m.name.toUpperCase()}</span>
+            <span id="monthHeaderTotal_${m.key}" style="color:var(--accent);">Total: ₱0</span>
+          </div>
+          <div class="filter-bar">
+            <label><strong>Filter Day:</strong>
+              <select id="filterDay_${m.key}" onchange="filterMonthRows('${m.key}')">
+                <option value="ALL">All Days (1 - ${m.days})</option>
+                ${Array.from({length: m.days}, (_, idx) => `<option value="${idx+1}">Day ${idx+1}</option>`).join('')}
+              </select>
+            </label>
+            <label><strong>Filter Wallet:</strong>
+              <select id="filterWallet_${m.key}" onchange="filterMonthRows('${m.key}')">
+                <option value="ALL">All Wallets</option>
+                ${WALLETS.map(w => `<option value="${w}">${w}</option>`).join('')}
+              </select>
+            </label>
+            <label>
+              <input type="checkbox" id="filterFilled_${m.key}" onchange="filterMonthRows('${m.key}')"> Show filled rows only
+            </label>
+          </div>
+          <div class="table-wrap" style="max-height: 76vh; overflow-y: auto;">
+            <table class="log-table" id="logTable_${m.key}">
+              <thead style="position: sticky; top: 0; z-index: 10;">
+                <tr>
+                  <th style="width:145px;">Date & Day</th>
+                  <th style="width:58px;">Week</th>
+                  <th style="width:55px;">Item</th>
+                  <th style="min-width:160px;">Saan Ginastos (Free-Form)</th>
+                  <th style="min-width:165px;">Wallet Source</th>
+                  <th style="width:105px;" class="num">Amount</th>
+                  <th style="min-width:165px;">Category</th>
+                  <th style="width:95px;" class="num">Daily Total</th>
+                  <th style="min-width:125px;">Notes / Mode</th>
+                </tr>
+              </thead>
+              <tbody>`;
+
+    for (let d = 1; d <= m.days; d++) {
+      const dateStr = `${m.key}-${String(d).padStart(2, '0')}`;
+      const dt = new Date(m.year, m.month - 1, d);
+      const dayLabel = `${MONTH_NAMES[m.month]} ${d} - ${DAY_NAMES[dt.getDay()]}`;
+      const wk = getWeekNum(d);
+
+      for (let i = 1; i <= 10; i++) {
+        const key = `${dateStr}_${i}`;
+        const defaultMode = (m.key === '2027-02' && d === 1 && i <= 4) ? 'Cash' : ((m.key === '2027-02' && d === 1 && i === 5) ? 'GCash' : '');
+        html += `
+        <tr data-month="${m.key}" data-day="${d}" data-item="${i}" id="row_${key}" class="${i === 1 ? 'day-start' : ''}">
+          ${i === 1 ? `<td rowspan="10" class="day-cell" id="daycell_${dateStr}"><div>${dateStr}</div><div style="font-size:11px;color:#475569;">${dayLabel}</div></td>` : ''}
+          <td class="center" style="color:#64748b;font-size:11px;">Wk ${wk}</td>
+          <td class="center" style="color:#64748b;font-size:11px;">#${i}</td>
+          <td><input type="text" id="desc_${key}" placeholder="Item details..." oninput="onEntryChange('${key}', '${dateStr}')"></td>
+          <td><select id="wallet_${key}" onchange="onEntryChange('${key}', '${dateStr}')">${walletOpts}</select></td>
+          <td><input type="number" step="0.01" min="0" id="amt_${key}" placeholder="0" oninput="onEntryChange('${key}', '${dateStr}')"></td>
+          <td><select id="cat_${key}" onchange="onEntryChange('${key}', '${dateStr}')">${catOpts}</select></td>
+          ${i === 1 ? `<td rowspan="10" class="daily-total-cell" id="daytot_${dateStr}">0</td>` : ''}
+          <td><select id="mode_${key}" onchange="onEntryChange('${key}', '${dateStr}')">${modeOpts}</select></td>
+        </tr>`;
+      }
+    }
+
+    html += `
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Right: Sticky Summaries -->
+        <div class="sticky-sidebar">
+          <div class="card">
+            <div class="card-title">${m.name.toUpperCase()} – WALLET SUMMARY</div>
+            <table>
+              <thead>
+                <tr><th>Wallet Fund</th><th class="num">Pool</th><th class="num">Spent</th><th class="num">Remaining</th><th class="num">%</th></tr>
+              </thead>
+              <tbody id="mWalletSum_${m.key}"></tbody>
+            </table>
+          </div>
+
+          <div class="card">
+            <div class="card-title">${m.name.toUpperCase()} – WEEKLY BY WALLET</div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Week</th><th class="num">Pers.</th><th class="num">Mort.</th><th class="num">Baby</th><th class="num">MLC</th><th class="num">Bag.</th><th class="num">Oth.</th><th class="num">Total</th></tr>
+                </thead>
+                <tbody id="mWeeklySum_${m.key}"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card" style="max-height: 320px; overflow-y: auto;">
+            <div class="card-title">${m.name.toUpperCase()} – CATEGORY BREAKDOWN</div>
+            <table>
+              <thead>
+                <tr><th>Category</th><th class="num">Amount</th><th class="num">%</th></tr>
+              </thead>
+              <tbody id="mCatSum_${m.key}"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  });
+
+  container.innerHTML = html;
+}
+
+function populateAllLogInputs() {
+  MONTHS_META.forEach(m => {
+    for (let d = 1; d <= m.days; d++) {
+      const dateStr = `${m.key}-${String(d).padStart(2, '0')}`;
+      for (let i = 1; i <= 10; i++) {
+        const key = `${dateStr}_${i}`;
+        const defaultMode = (m.key === '2027-02' && d === 1 && i <= 4) ? 'Cash' : ((m.key === '2027-02' && d === 1 && i === 5) ? 'GCash' : '');
+        const entry = appState.logs[key] || { desc: '', wallet: '', amount: '', category: '', mode: defaultMode };
+        document.getElementById(`desc_${key}`).value = entry.desc || '';
+        document.getElementById(`wallet_${key}`).value = entry.wallet || '';
+        document.getElementById(`amt_${key}`).value = entry.amount || '';
+        document.getElementById(`cat_${key}`).value = entry.category || '';
+        document.getElementById(`mode_${key}`).value = entry.mode !== undefined ? entry.mode : defaultMode;
+        updateRowHighlight(key);
+      }
+    }
+  });
+}
+
+function updateRowHighlight(key) {
+  const row = document.getElementById(`row_${key}`);
+  const desc = document.getElementById(`desc_${key}`).value.trim();
+  const amt = parseFloat(document.getElementById(`amt_${key}`).value) || 0;
+  if (desc || amt > 0) {
+    row.classList.add('row-filled');
+  } else {
+    row.classList.remove('row-filled');
+  }
+}
+
+function onEntryChange(key, dateStr) {
+  const desc = document.getElementById(`desc_${key}`).value;
+  const wallet = document.getElementById(`wallet_${key}`).value;
+  const amtRaw = document.getElementById(`amt_${key}`).value;
+  const amount = amtRaw === '' ? '' : parseFloat(amtRaw);
+  const category = document.getElementById(`cat_${key}`).value;
+  const mode = document.getElementById(`mode_${key}`).value;
+
+  if (!desc && !wallet && !amount && !category && !mode) {
+    delete appState.logs[key];
+  } else {
+    appState.logs[key] = { desc, wallet, amount, category, mode };
+  }
+
+  updateRowHighlight(key);
+  recalculateAll();
+}
+
+function filterMonthRows(monthKey) {
+  const dayVal = document.getElementById(`filterDay_${monthKey}`).value;
+  const walletVal = document.getElementById(`filterWallet_${monthKey}`).value;
+  const filledOnly = document.getElementById(`filterFilled_${monthKey}`).checked;
+  const mMeta = MONTHS_META.find(m => m.key === monthKey);
+
+  for (let d = 1; d <= mMeta.days; d++) {
+    const dateStr = `${monthKey}-${String(d).padStart(2, '0')}`;
+    const dayMatches = (dayVal === 'ALL' || Number(dayVal) === d);
+    let visibleItems = [];
+
+    for (let i = 1; i <= 10; i++) {
+      const key = `${dateStr}_${i}`;
+      const row = document.getElementById(`row_${key}`);
+      const w = document.getElementById(`wallet_${key}`).value;
+      const desc = document.getElementById(`desc_${key}`).value.trim();
+      const amt = parseFloat(document.getElementById(`amt_${key}`).value) || 0;
+
+      const walletMatches = (walletVal === 'ALL' || w === walletVal);
+      const filledMatches = (!filledOnly || desc !== '' || amt > 0);
+
+      if (dayMatches && walletMatches && filledMatches) {
+        row.style.display = '';
+        visibleItems.push(i);
+      } else {
+        row.style.display = 'none';
+      }
+    }
+
+    // Adjust rowspan cells cleanly when filtering
+    const dayCell = document.getElementById(`daycell_${dateStr}`);
+    const totCell = document.getElementById(`daytot_${dateStr}`);
+    if (visibleItems.length > 0) {
+      const firstIdx = visibleItems[0];
+      const firstRow = document.getElementById(`row_${dateStr}_${firstIdx}`);
+      firstRow.insertBefore(dayCell, firstRow.firstChild);
+      const modeCell = firstRow.lastElementChild;
+      firstRow.insertBefore(totCell, modeCell);
+      dayCell.rowSpan = visibleItems.length;
+      totCell.rowSpan = visibleItems.length;
+      dayCell.style.display = '';
+      totCell.style.display = '';
+    } else {
+      dayCell.style.display = 'none';
+      totCell.style.display = 'none';
+    }
+  }
+}
+
+function recalculateAll() {
+  const b = appState.budgets;
+  const total4MoBudget = (b.personal * 4) + (b.mortgages * 4) + b.baby + b.mlc + b.baguio;
+
+  // Aggregators
+  const totalByWallet = {
+    'Personal Allowance': 0,
+    'Mortgages & Fixed Obligations': 0,
+    'Baby Project Fund': 0,
+    'MLC Wallet': 0,
+    'Baguio Wallet': 0,
+    'Others (Unbudgeted / Extra)': 0
+  };
+
+  const weeklyMaster = [1, 2, 3, 4, 5].map(() => ({
+    'Personal Allowance': 0,
+    'Mortgages & Fixed Obligations': 0,
+    'Baby Project Fund': 0,
+    'MLC Wallet': 0,
+    'Baguio Wallet': 0,
+    'Others (Unbudgeted / Extra)': 0
+  }));
+
+  const catMaster = {};
+  CATEGORIES.forEach(c => {
+    catMaster[c] = {
+      'Personal Allowance': 0,
+      'Mortgages & Fixed Obligations': 0,
+      'Baby Project Fund': 0,
+      'MLC Wallet': 0,
+      'Baguio Wallet': 0,
+      'Others (Unbudgeted / Extra)': 0
+    };
+  });
+
+  let babyRunning = b.baby;
+  let mlcRunning = b.mlc;
+  let baguioRunning = b.baguio;
+
+  let monthlyMasterHtml = '';
+
+  MONTHS_META.forEach(m => {
+    const mWallet = {
+      'Personal Allowance': 0,
+      'Mortgages & Fixed Obligations': 0,
+      'Baby Project Fund': 0,
+      'MLC Wallet': 0,
+      'Baguio Wallet': 0,
+      'Others (Unbudgeted / Extra)': 0
+    };
+    const mWeekly = [1, 2, 3, 4, 5].map(() => ({
+      'Personal Allowance': 0,
+      'Mortgages & Fixed Obligations': 0,
+      'Baby Project Fund': 0,
+      'MLC Wallet': 0,
+      'Baguio Wallet': 0,
+      'Others (Unbudgeted / Extra)': 0
+    }));
+    const mCat = {};
+    CATEGORIES.forEach(c => mCat[c] = 0);
+
+    let monthTotalAll = 0;
+
+    for (let d = 1; d <= m.days; d++) {
+      const dateStr = `${m.key}-${String(d).padStart(2, '0')}`;
+      const wkIdx = getWeekNum(d) - 1;
+      let daySum = 0;
+
+      for (let i = 1; i <= 10; i++) {
+        const entry = appState.logs[`${dateStr}_${i}`];
+        if (entry && entry.amount) {
+          const amt = parseFloat(entry.amount) || 0;
+          if (amt > 0) {
+            daySum += amt;
+            monthTotalAll += amt;
+            const w = WALLETS.includes(entry.wallet) ? entry.wallet : 'Others (Unbudgeted / Extra)';
+            mWallet[w] += amt;
+            totalByWallet[w] += amt;
+            mWeekly[wkIdx][w] += amt;
+            weeklyMaster[wkIdx][w] += amt;
+
+            if (entry.category && mCat[entry.category] !== undefined) {
+              mCat[entry.category] += amt;
+              catMaster[entry.category][w] += amt;
+            }
+          }
+        }
+      }
+      const dayTotEl = document.getElementById(`daytot_${dateStr}`);
+      if (dayTotEl) dayTotEl.textContent = fmt(daySum);
+    }
+
+    document.getElementById(`monthHeaderTotal_${m.key}`).textContent = `Month Total: ₱${fmt(monthTotalAll)}`;
+
+    // Update running pools for vacation wallets
+    babyRunning -= mWallet['Baby Project Fund'];
+    mlcRunning -= mWallet['MLC Wallet'];
+    baguioRunning -= mWallet['Baguio Wallet'];
+
+    const mBudgetedSpent = mWallet['Personal Allowance'] + mWallet['Mortgages & Fixed Obligations'] + mWallet['Baby Project Fund'] + mWallet['MLC Wallet'] + mWallet['Baguio Wallet'];
+    const mGrandTotal = mBudgetedSpent + mWallet['Others (Unbudgeted / Extra)'];
+
+    monthlyMasterHtml += `
+      <tr>
+        <td><strong>${m.name}</strong></td>
+        <td class="num">${fmt(b.personal)}</td>
+        <td class="num">${fmt(mWallet['Personal Allowance'])}</td>
+        <td class="num">${fmt(b.mortgages)}</td>
+        <td class="num">${fmt(mWallet['Mortgages & Fixed Obligations'])}</td>
+        <td class="num">${fmt(mWallet['Baby Project Fund'])}</td>
+        <td class="num">${fmt(babyRunning)}</td>
+        <td class="num">${fmt(mWallet['MLC Wallet'])}</td>
+        <td class="num">${fmt(mlcRunning)}</td>
+        <td class="num">${fmt(mWallet['Baguio Wallet'])}</td>
+        <td class="num">${fmt(baguioRunning)}</td>
+        <td class="num">${fmt(mWallet['Others (Unbudgeted / Extra)'])}</td>
+        <td class="num"><strong>${fmt(mBudgetedSpent)}</strong></td>
+        <td class="num"><strong>${fmt(mGrandTotal)}</strong></td>
+      </tr>`;
+
+    // Render Month Sidebar: Wallet Summary
+    const mWalletRows = [
+      { label: 'Personal Allowance', pool: b.personal, spent: mWallet['Personal Allowance'] },
+      { label: 'Mortgages & Obligations', pool: b.mortgages, spent: mWallet['Mortgages & Fixed Obligations'] },
+      { label: 'Baby Project Fund', pool: b.baby, spent: mWallet['Baby Project Fund'] },
+      { label: 'MLC Wallet', pool: b.mlc, spent: mWallet['MLC Wallet'] },
+      { label: 'Baguio Wallet', pool: b.baguio, spent: mWallet['Baguio Wallet'] }
+    ];
+    let mwHtml = mWalletRows.map(r => {
+      const rem = r.pool - r.spent;
+      const pct = r.pool > 0 ? ((r.spent / r.pool) * 100).toFixed(1) : '0.0';
+      const cls = rem < 0 ? 'badge-over' : (pct > 85 ? 'badge-warn' : 'badge-ok');
+      return `<tr>
+        <td>${r.label}</td>
+        <td class="num">${fmt(r.pool)}</td>
+        <td class="num">${fmt(r.spent)}</td>
+        <td class="num"><span class="badge ${cls}">${fmt(rem)}</span></td>
+        <td class="num">${pct}%</td>
+      </tr>`;
+    }).join('');
+    mwHtml += `
+      <tr>
+        <td>Others (Unbudgeted)</td>
+        <td class="num">No Cap</td>
+        <td class="num">${fmt(mWallet['Others (Unbudgeted / Extra)'])}</td>
+        <td class="num"><span class="badge badge-extra">Extra</span></td>
+        <td class="num">N/A</td>
+      </tr>
+      <tr class="total-row">
+        <td>COMBINED MONTH</td>
+        <td class="num">-</td>
+        <td class="num">${fmt(monthTotalAll)}</td>
+        <td class="num">-</td>
+        <td class="num">-</td>
+      </tr>`;
+    document.getElementById(`mWalletSum_${m.key}`).innerHTML = mwHtml;
+
+    // Render Month Sidebar: Weekly Summary
+    let mWkHtml = '';
+    const wkLabels = ['Wk 1 (1-7)', 'Wk 2 (8-14)', 'Wk 3 (15-21)', 'Wk 4 (22-28)', 'Wk 5 (29-31)'];
+    for (let wIdx = 0; wIdx < 5; wIdx++) {
+      const rowObj = mWeekly[wIdx];
+      const rowTot = Object.values(rowObj).reduce((a, c) => a + c, 0);
+      mWkHtml += `<tr>
+        <td>${wkLabels[wIdx]}</td>
+        <td class="num">${fmt(rowObj['Personal Allowance'])}</td>
+        <td class="num">${fmt(rowObj['Mortgages & Fixed Obligations'])}</td>
+        <td class="num">${fmt(rowObj['Baby Project Fund'])}</td>
+        <td class="num">${fmt(rowObj['MLC Wallet'])}</td>
+        <td class="num">${fmt(rowObj['Baguio Wallet'])}</td>
+        <td class="num">${fmt(rowObj['Others (Unbudgeted / Extra)'])}</td>
+        <td class="num"><strong>${fmt(rowTot)}</strong></td>
+      </tr>`;
+    }
+    mWkHtml += `<tr class="total-row">
+      <td>TOTAL</td>
+      <td class="num">${fmt(mWallet['Personal Allowance'])}</td>
+      <td class="num">${fmt(mWallet['Mortgages & Fixed Obligations'])}</td>
+      <td class="num">${fmt(mWallet['Baby Project Fund'])}</td>
+      <td class="num">${fmt(mWallet['MLC Wallet'])}</td>
+      <td class="num">${fmt(mWallet['Baguio Wallet'])}</td>
+      <td class="num">${fmt(mWallet['Others (Unbudgeted / Extra)'])}</td>
+      <td class="num">${fmt(monthTotalAll)}</td>
+    </tr>`;
+    document.getElementById(`mWeeklySum_${m.key}`).innerHTML = mWkHtml;
+
+    // Render Month Sidebar: Category Breakdown
+    let mCatHtml = CATEGORIES.map(c => {
+      const val = mCat[c];
+      const pct = monthTotalAll > 0 ? ((val / monthTotalAll) * 100).toFixed(1) : '0.0';
+      return `<tr>
+        <td>${c}</td>
+        <td class="num">${fmt(val)}</td>
+        <td class="num">${pct}%</td>
+      </tr>`;
+    }).join('');
+    mCatHtml += `<tr class="total-row"><td>TOTAL</td><td class="num">${fmt(monthTotalAll)}</td><td class="num">${monthTotalAll > 0 ? '100.0%' : '0.0%'}</td></tr>`;
+    document.getElementById(`mCatSum_${m.key}`).innerHTML = mCatHtml;
+  });
+
+  // Render Master Overview Cards & Tables
+  const totalBudgetedSpent = totalByWallet['Personal Allowance'] + totalByWallet['Mortgages & Fixed Obligations'] + totalByWallet['Baby Project Fund'] + totalByWallet['MLC Wallet'] + totalByWallet['Baguio Wallet'];
+  const totalOthersSpent = totalByWallet['Others (Unbudgeted / Extra)'];
+  const grandTotalAllGastos = totalBudgetedSpent + totalOthersSpent;
+  const remainingBudgeted = total4MoBudget - totalBudgetedSpent;
+  const netCashAfterOthers = remainingBudgeted - totalOthersSpent;
+  const extraPct = total4MoBudget > 0 ? ((totalOthersSpent / total4MoBudget) * 100).toFixed(2) : '0.00';
+
+  document.getElementById('masterCheckBody').innerHTML = `
+    <tr><td>Total Planned Budget (5 Wallets)</td><td class="num"><strong>₱${fmt(total4MoBudget)}</strong></td></tr>
+    <tr><td>Total Budgeted Gastos (5 Wallets)</td><td class="num">₱${fmt(totalBudgetedSpent)}</td></tr>
+    <tr><td>Remaining Budgeted Funds (5 Wallets)</td><td class="num"><strong>₱${fmt(remainingBudgeted)}</strong></td></tr>
+    <tr><td>Total Unbudgeted 'Others' Gastos</td><td class="num" style="color:#7e22ce;">₱${fmt(totalOthersSpent)} (${extraPct}%)</td></tr>
+    <tr><td>GRAND TOTAL ALL GASTOS (Budgeted + Others)</td><td class="num"><strong>₱${fmt(grandTotalAllGastos)}</strong></td></tr>
+    <tr class="grand-row"><td>NET CASH LEFT AFTER COVERING 'OTHERS'</td><td class="num">₱${fmt(netCashAfterOthers)}</td></tr>
+    <tr><td>Monthly Recurring Budget (Personal + Mortgages)</td><td class="num">₱${fmt(b.personal + b.mortgages)} / mo</td></tr>
+    <tr><td>Vacation One-Time Pools (Baby + MLC + Baguio)</td><td class="num">₱${fmt(b.baby + b.mlc + b.baguio)}</td></tr>
+  `;
+
+  // 4-Mo Wallet Bucket Summary
+  const bucketRows = [
+    { name: 'Personal Allowance', bud: b.personal * 4, spent: totalByWallet['Personal Allowance'] },
+    { name: 'Mortgages & Obligations', bud: b.mortgages * 4, spent: totalByWallet['Mortgages & Fixed Obligations'] },
+    { name: 'Baby Project Fund', bud: b.baby, spent: totalByWallet['Baby Project Fund'] },
+    { name: 'MLC Wallet', bud: b.mlc, spent: totalByWallet['MLC Wallet'] },
+    { name: 'Baguio Wallet', bud: b.baguio, spent: totalByWallet['Baguio Wallet'] }
+  ];
+  let bHtml = bucketRows.map(r => {
+    const rem = r.bud - r.spent;
+    const cls = rem < 0 ? 'badge-over' : 'badge-ok';
+    return `<tr>
+      <td>${r.name}</td>
+      <td class="num">${fmt(r.bud)}</td>
+      <td class="num">${fmt(r.spent)}</td>
+      <td class="num"><span class="badge ${cls}">${fmt(rem)}</span></td>
+    </tr>`;
+  }).join('');
+  bHtml += `
+    <tr>
+      <td>Others (Unbudgeted)</td>
+      <td class="num">No Cap</td>
+      <td class="num">${fmt(totalOthersSpent)}</td>
+      <td class="num"><span class="badge badge-extra">Extra</span></td>
+    </tr>
+    <tr class="grand-row">
+      <td>GRAND TOTAL</td>
+      <td class="num">${fmt(total4MoBudget)}</td>
+      <td class="num">${fmt(grandTotalAllGastos)}</td>
+      <td class="num">${fmt(netCashAfterOthers)}</td>
+    </tr>`;
+  document.getElementById('wallet4MoSummaryBody').innerHTML = bHtml;
+
+  // Monthly Master Total Row
+  monthlyMasterHtml += `
+    <tr class="grand-row">
+      <td>TOTAL (FEB - MAY 2027)</td>
+      <td class="num">${fmt(b.personal * 4)}</td>
+      <td class="num">${fmt(totalByWallet['Personal Allowance'])}</td>
+      <td class="num">${fmt(b.mortgages * 4)}</td>
+      <td class="num">${fmt(totalByWallet['Mortgages & Fixed Obligations'])}</td>
+      <td class="num">${fmt(totalByWallet['Baby Project Fund'])}</td>
+      <td class="num">${fmt(babyRunning)}</td>
+      <td class="num">${fmt(totalByWallet['MLC Wallet'])}</td>
+      <td class="num">${fmt(mlcRunning)}</td>
+      <td class="num">${fmt(totalByWallet['Baguio Wallet'])}</td>
+      <td class="num">${fmt(baguioRunning)}</td>
+      <td class="num">${fmt(totalOthersSpent)}</td>
+      <td class="num">${fmt(totalBudgetedSpent)}</td>
+      <td class="num">${fmt(grandTotalAllGastos)}</td>
+    </tr>`;
+  document.getElementById('monthlyMasterBody').innerHTML = monthlyMasterHtml;
+
+  // Weekly Expense Master Table
+  const dayRanges = ['Days 1 - 7', 'Days 8 - 14', 'Days 15 - 21', 'Days 22 - 28', 'Days 29 - 31'];
+  let wMasterHtml = '';
+  for (let i = 0; i < 5; i++) {
+    const rw = weeklyMaster[i];
+    const comb = Object.values(rw).reduce((a, c) => a + c, 0);
+    const pct = grandTotalAllGastos > 0 ? ((comb / grandTotalAllGastos) * 100).toFixed(1) : '0.0';
+    wMasterHtml += `<tr>
+      <td><strong>Week ${i + 1}</strong></td>
+      <td>${dayRanges[i]}</td>
+      <td class="num">${fmt(rw['Personal Allowance'])}</td>
+      <td class="num">${fmt(rw['Mortgages & Fixed Obligations'])}</td>
+      <td class="num">${fmt(rw['Baby Project Fund'])}</td>
+      <td class="num">${fmt(rw['MLC Wallet'])}</td>
+      <td class="num">${fmt(rw['Baguio Wallet'])}</td>
+      <td class="num">${fmt(rw['Others (Unbudgeted / Extra)'])}</td>
+      <td class="num"><strong>${fmt(comb)}</strong></td>
+      <td class="num">${pct}%</td>
+    </tr>`;
+  }
+  wMasterHtml += `<tr class="total-row">
+    <td>TOTAL</td>
+    <td>Full Period (4 Mos)</td>
+    <td class="num">${fmt(totalByWallet['Personal Allowance'])}</td>
+    <td class="num">${fmt(totalByWallet['Mortgages & Fixed Obligations'])}</td>
+    <td class="num">${fmt(totalByWallet['Baby Project Fund'])}</td>
+    <td class="num">${fmt(totalByWallet['MLC Wallet'])}</td>
+    <td class="num">${fmt(totalByWallet['Baguio Wallet'])}</td>
+    <td class="num">${fmt(totalOthersSpent)}</td>
+    <td class="num">${fmt(grandTotalAllGastos)}</td>
+    <td class="num">${grandTotalAllGastos > 0 ? '100.0%' : '0.0%'}</td>
+  </tr>`;
+  document.getElementById('weeklyMasterBody').innerHTML = wMasterHtml;
+
+  // Overall Category Breakdown Table
+  let cMasterHtml = CATEGORIES.map(c => {
+    const cw = catMaster[c];
+    const comb = Object.values(cw).reduce((a, v) => a + v, 0);
+    const pctGastos = grandTotalAllGastos > 0 ? ((comb / grandTotalAllGastos) * 100).toFixed(1) : '0.0';
+    const pctBud = total4MoBudget > 0 ? ((comb / total4MoBudget) * 100).toFixed(1) : '0.0';
+    return `<tr>
+      <td>${c}</td>
+      <td class="num">${fmt(cw['Personal Allowance'])}</td>
+      <td class="num">${fmt(cw['Mortgages & Fixed Obligations'])}</td>
+      <td class="num">${fmt(cw['Baby Project Fund'])}</td>
+      <td class="num">${fmt(cw['MLC Wallet'])}</td>
+      <td class="num">${fmt(cw['Baguio Wallet'])}</td>
+      <td class="num">${fmt(cw['Others (Unbudgeted / Extra)'])}</td>
+      <td class="num"><strong>${fmt(comb)}</strong></td>
+      <td class="num">${pctGastos}%</td>
+      <td class="num">${pctBud}%</td>
+    </tr>`;
+  }).join('');
+  cMasterHtml += `<tr class="total-row">
+    <td>TOTAL</td>
+    <td class="num">${fmt(totalByWallet['Personal Allowance'])}</td>
+    <td class="num">${fmt(totalByWallet['Mortgages & Fixed Obligations'])}</td>
+    <td class="num">${fmt(totalByWallet['Baby Project Fund'])}</td>
+    <td class="num">${fmt(totalByWallet['MLC Wallet'])}</td>
+    <td class="num">${fmt(totalByWallet['Baguio Wallet'])}</td>
+    <td class="num">${fmt(totalOthersSpent)}</td>
+    <td class="num">${fmt(grandTotalAllGastos)}</td>
+    <td class="num">${grandTotalAllGastos > 0 ? '100.0%' : '0.0%'}</td>
+    <td class="num">${total4MoBudget > 0 ? ((grandTotalAllGastos / total4MoBudget) * 100).toFixed(1) + '%' : '0.0%'}</td>
+  </tr>`;
+  document.getElementById('categoryMasterBody').innerHTML = cMasterHtml;
+}
+
+// Initialize App
+loadFromStorage();
+buildMonthTabs();
+syncBudgetInputs();
+populateAllLogInputs();
+recalculateAll();
+</script>
+</body>
+</html>
